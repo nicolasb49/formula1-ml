@@ -83,3 +83,13 @@ print(results.loc[results["position"] == 1, ["round", "family_name", "team"]])
 | `frontend/` | Spätere Weboberfläche an die Fachlogik anbinden |
 
 Der modulare Monolith lässt Datenaufbereitung und Modelllogik unabhängig von der Oberfläche testen. SQLite bietet transaktionale Metadaten ohne Datenbankdienst. Parquet hält auch hochfrequente Messreihen kompakt und erlaubt die gezielte Auswahl von Spalten. `pyproject.toml` verwaltet Paketmetadaten, Abhängigkeiten und CLI-Einstiegspunkt.
+
+## Exploratory Data Analysis und Features
+
+```sh
+python -m pip install -e '.[analysis]'
+f1-strategy eda
+f1-strategy features
+```
+
+Beide Befehle arbeiten offline mit den vorhandenen Partitionen. Die EDA exportiert CSV-Tabellen und Grafiken. Der Feature-Export trennt die am Rundenbeginn verfügbaren Eingaben von retrospektiven Zielwerten und speichert sie als Parquet je Rennwochenende. [EDA-Ergebnisse](docs/eda.md) · [Feature-Vertrag und Prognosezeitpunkt](docs/features.md)

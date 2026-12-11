@@ -16,7 +16,10 @@ def main() -> None:
     init = commands.add_parser("init", help="Lokalen Arbeitsbereich initialisieren")
     sync = commands.add_parser("sync", help="Reale historische Daten inkrementell abrufen")
     report = commands.add_parser("coverage", help="Lokale Abdeckung ohne API-Zugriff anzeigen")
-    for command in (init, sync, report):
+    eda = commands.add_parser("eda", help="Lokale Renn-EDA als Tabellen und Grafiken exportieren")
+    features = commands.add_parser("features", help="Rundenfeatures und separate Zielwerte erzeugen")
+    features.add_argument("--tyre-state", type=Path, help="Optionaler zeitgestempelter Reifenzustand (Parquet)")
+    for command in (init, sync, report, eda, features):
         command.add_argument("--workspace", type=Path, default=os.environ.get("F1_WORKSPACE") or "workspace")
     year = datetime.now(timezone.utc).year
     sync.add_argument("--start-year", type=int, default=2018)
@@ -48,6 +51,17 @@ def main() -> None:
                         if path.is_file():
                             print("  " + ", ".join(f"{key}={count}/{row['rows']}"
                                                   for key, count in field_coverage(path)))
+    elif args.command in {"eda", "features"}:
+        from filelock import Timeout
+        from .processing.export import export
+        try:
+            print(export(root, args.command, getattr(args, "tyre_state", None)))
+        except ModuleNotFoundError as exc:
+            if exc.name != "matplotlib":
+                raise
+            parser.exit(1, "EDA benötigt Matplotlib. Installation: python -m pip install -e '.[analysis]'\n")
+        except (OSError, RuntimeError, ValueError, Timeout) as exc:
+            parser.exit(1, f"Auswertung: {exc}\n")
     else:
         if not 2018 <= args.start_year <= args.end_year <= year:
             parser.error(f"Zeitraum muss zwischen 2018 und {year} liegen.")
