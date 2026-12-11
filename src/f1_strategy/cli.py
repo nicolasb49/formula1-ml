@@ -1,7 +1,10 @@
-"""Kommandozeilenzugriff auf den Projektarbeitsbereich."""
+"""Kommandozeilenzugriff auf Arbeitsbereich, Datenpipeline und Abdeckung."""
 
 import argparse
 import os
+from importlib.util import find_spec
+from contextlib import closing
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .storage import initialize_workspace
@@ -11,15 +14,59 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="f1-strategy")
     commands = parser.add_subparsers(dest="command", required=True)
     init = commands.add_parser("init", help="Lokalen Arbeitsbereich initialisieren")
-    init.add_argument(
-        "--workspace",
-        type=Path,
-        default=os.environ.get("F1_WORKSPACE") or "workspace",
-        help="Speicherort (Standard: F1_WORKSPACE oder ./workspace)",
-    )
+    sync = commands.add_parser("sync", help="Reale historische Daten inkrementell abrufen")
+    report = commands.add_parser("coverage", help="Lokale Abdeckung ohne API-Zugriff anzeigen")
+    for command in (init, sync, report):
+        command.add_argument("--workspace", type=Path, default=os.environ.get("F1_WORKSPACE") or "workspace")
+    year = datetime.now(timezone.utc).year
+    sync.add_argument("--start-year", type=int, default=2018)
+    sync.add_argument("--end-year", type=int, default=year)
+    sync.add_argument("--round", dest="race_round", type=int, help="Detailabruf auf diese Runde begrenzen")
+    sync.add_argument("--session", choices=["R", "Q"], help="Rennen oder Qualifying für den Detailabruf")
+    sync.add_argument("--level", choices=["results", "timing"], default="timing")
+    sync.add_argument("--telemetry", action="store_true", help="Zusätzlich Fahrzeugtelemetrie herunterladen")
+    sync.add_argument("--driver", type=int, action="append", help="OpenF1-Telemetrie auf Startnummer begrenzen")
+    sync.add_argument("--fastf1", action="store_true", help="Autorisierte FastF1-Archivdaten vor 2023 ergänzen")
+    sync.add_argument("--refresh", action="store_true", help="Gewählte Partitionen erneut abrufen")
+    report.add_argument("--prefix", default="", help="Nur Partitionen mit diesem Präfix")
+    report.add_argument("--fields", action="store_true", help="Anzahl vorhandener Werte je Spalte ausgeben")
     args = parser.parse_args()
-    database = initialize_workspace(args.workspace.expanduser().resolve())
-    print(f"Arbeitsbereich bereit: {database.parent}")
+    root = args.workspace.expanduser().resolve()
+    if args.command == "init":
+        print(f"Arbeitsbereich bereit: {initialize_workspace(root).parent}")
+    elif args.command == "coverage":
+        from .ingestion.catalog import Catalog, field_coverage
+        with closing(Catalog(root)) as store:
+            print("Partition\tLetzter Versuch (UTC)\tStatus\tZeilen lokal\tDatei / Hinweis")
+            for row in store.db.execute("SELECT * FROM partitions ORDER BY name"):
+                if row["name"].startswith(args.prefix):
+                    timestamp = datetime.fromtimestamp(row["attempted"], timezone.utc).isoformat(timespec="seconds")
+                    print(row["name"], timestamp, row["status"], row["rows"], row["path"] or "",
+                          row["detail"], sep="\t")
+                    if args.fields and row["path"]:
+                        path = store.base / row["path"]
+                        if path.is_file():
+                            print("  " + ", ".join(f"{key}={count}/{row['rows']}"
+                                                  for key, count in field_coverage(path)))
+    else:
+        if not 2018 <= args.start_year <= args.end_year <= year:
+            parser.error(f"Zeitraum muss zwischen 2018 und {year} liegen.")
+        if args.race_round is not None and args.race_round < 1:
+            parser.error("--round muss positiv sein.")
+        if args.level == "results" and (args.telemetry or args.fastf1 or args.session or args.race_round):
+            parser.error("Detailoptionen benötigen --level timing.")
+        if args.driver and (not args.telemetry or args.start_year < 2023):
+            parser.error("--driver benötigt --telemetry und eine Startsaison ab 2023.")
+        if args.fastf1 and args.start_year >= 2023:
+            parser.error("--fastf1 ergänzt die Archivjahre 2018–2022.")
+        if args.fastf1 and find_spec("fastf1") is None:
+            parser.error("FastF1 fehlt. Installation: python -m pip install -e '.[archive]'")
+        from .ingestion.pipeline import sync as run_sync
+        from filelock import Timeout
+        try:
+            run_sync(root, args)
+        except (OSError, RuntimeError, ValueError, Timeout) as exc:
+            parser.exit(1, f"Datenabruf: {exc}\n")
 
 
 if __name__ == "__main__":
