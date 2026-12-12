@@ -39,7 +39,17 @@ def main() -> None:
         command.add_argument("--start-lap", type=int, default=6)
         command.add_argument("--lap-model", type=Path, required=True)
         command.add_argument("--tyre-model", type=Path, required=True)
-    for command in (init, sync, report, eda, features, train_laps, train_tyres, simulate, validate):
+    fetch_replay = commands.add_parser("fetch-replay", help="Positions- und Telemetriedaten eines Grand Prix laden")
+    fetch_replay.add_argument("--season", type=int, required=True)
+    fetch_replay.add_argument("--round", dest="race_round", type=int, required=True)
+    fetch_replay.add_argument("--driver", type=int, action="append", help="Messreihen auf Startnummern begrenzen")
+    fetch_replay.add_argument("--refresh", action="store_true")
+    replay = commands.add_parser("replay", help="Interaktives Replay im lokalen Browser bereitstellen")
+    replay.add_argument("--season", type=int, required=True)
+    replay.add_argument("--round", dest="race_round", type=int, required=True)
+    replay.add_argument("--port", type=int, default=8765)
+    replay.add_argument("--lap-model", type=Path, help="Optionales Rundenzeitmodell für die Vorschau")
+    for command in (init, sync, report, eda, features, train_laps, train_tyres, simulate, validate, fetch_replay, replay):
         command.add_argument("--workspace", type=Path, default=os.environ.get("F1_WORKSPACE") or "workspace")
     year = datetime.now(timezone.utc).year
     sync.add_argument("--start-year", type=int, default=2018)
@@ -71,6 +81,22 @@ def main() -> None:
                         if path.is_file():
                             print("  " + ", ".join(f"{key}={count}/{row['rows']}"
                                                   for key, count in field_coverage(path)))
+    elif args.command in {"fetch-replay", "replay"}:
+        from filelock import Timeout
+        try:
+            if not 2023 <= args.season <= year or args.race_round < 1:
+                raise ValueError(f"OpenF1-Replays benötigen eine positive GP-Runde und eine Saison 2023–{year}.")
+            if args.command == "fetch-replay":
+                from .ingestion.pipeline import sync as run_sync
+                args.start_year = args.end_year = args.season
+                args.level, args.session = "timing", "R"
+                args.telemetry, args.fastf1, args.replay = True, False, True
+                run_sync(root, args)
+            else:
+                from .replay.server import serve
+                serve(root, args.season, args.race_round, args.port, args.lap_model)
+        except (OSError, RuntimeError, ValueError, Timeout) as exc:
+            parser.exit(1, f"Race Replay: {exc}\n")
     elif args.command in {"simulate-race", "validate-strategies"}:
         from filelock import Timeout
         try:

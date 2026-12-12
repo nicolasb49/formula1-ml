@@ -14,6 +14,9 @@ KEYS = {
     "race_control": ["date", "message"],
     "car_data": ["driver_number", "date"],
     "drivers": ["driver_number"],
+    "location": ["driver_number", "date"],
+    "position": ["driver_number", "date"],
+    "intervals": ["driver_number", "date"],
 }
 FIELDS = {
     "laps": ["driver_number", "lap_number", "date_start", "lap_duration",
@@ -24,7 +27,10 @@ FIELDS = {
                 "rainfall", "wind_direction", "wind_speed"],
     "race_control": ["date", "message", "category", "flag", "scope", "sector", "driver_number", "lap_number"],
     "car_data": ["driver_number", "date", "speed", "rpm", "n_gear", "throttle", "brake", "drs"],
-    "drivers": ["driver_number", "full_name", "team_name"],
+    "drivers": ["driver_number", "full_name", "team_name", "name_acronym", "team_colour"],
+    "location": ["driver_number", "date", "x", "y", "z"],
+    "position": ["driver_number", "date", "position"],
+    "intervals": ["driver_number", "date", "gap_to_leader", "interval"],
 }
 
 
@@ -71,6 +77,9 @@ def measurements(api, dataset, session_key, driver=None):
     if not set(KEYS[dataset]) <= set(frame) or not payload.intersection(frame):
         raise ValueError(f"Unvollständiges OpenF1-Schema für {dataset}")
     frame = frame.reindex(columns=["session_key", "meeting_key", *fields])
+    if dataset == "intervals":
+        # OpenF1 mixes numeric seconds and text such as +1 LAP in these fields.
+        frame[["gap_to_leader", "interval"]] = frame[["gap_to_leader", "interval"]].astype("string")
     if dataset == "race_control":
         frame["signal"] = frame.apply(race_control_signal, axis=1)
     for field in ("date", "date_start"):

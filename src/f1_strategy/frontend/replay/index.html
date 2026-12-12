@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Race Replay · F1 Race Strategy AI</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div><p class="product">F1 Race Strategy AI / Race Replay</p><h1 id="race-title">Race Replay</h1></div>
+    <div class="race-context"><span id="race-detail"></span><strong id="track-status">—</strong></div>
+  </header>
+  <main>
+    <p id="error" role="status" hidden></p>
+    <section class="workbench" aria-label="Rennwiedergabe">
+      <section class="map-panel" aria-label="Streckenkarte">
+        <div class="map-meta"><span id="circuit"></span><span id="coverage"></span></div>
+        <canvas id="map" role="img" aria-label="Strecke und Fahrerpositionen"></canvas>
+        <div class="playback">
+          <div class="seek-row">
+            <label for="seek" id="clock">00:00:00</label>
+            <input id="seek" type="range" min="0" max="1" value="0" step="100" aria-label="Rennzeit wählen" disabled>
+            <span id="duration">00:00:00</span>
+          </div>
+          <div class="controls">
+            <button type="button" id="play" disabled>Start</button>
+            <button type="button" id="back" aria-label="Vorherige Runde" disabled>‹ Runde</button>
+            <button type="button" id="forward" aria-label="Nächste Runde" disabled>Runde ›</button>
+            <label class="speed-label">Tempo
+              <select id="speed" aria-label="Wiedergabegeschwindigkeit">
+                <option value="0.5">0,5×</option><option value="1" selected>1×</option>
+                <option value="2">2×</option><option value="4">4×</option>
+                <option value="8">8×</option><option value="16">16×</option><option value="32">32×</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </section>
+      <section class="standings" aria-labelledby="leaderboard-title">
+        <h2 id="leaderboard-title">Leaderboard</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>P</th><th>Fahrer</th><th>Abstand</th><th>Davor</th><th>Reifen</th></tr></thead>
+            <tbody id="leaderboard"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+    <section class="details" aria-label="Renndetails">
+      <section class="panel">
+        <div class="panel-heading"><h2>Telemetrie</h2><label>Fahrer <select id="driver"></select></label></div>
+        <dl id="telemetry"></dl>
+        <p id="stop"></p>
+        <button id="forecast" type="button" hidden>Prognose für nächste Runde</button>
+        <p id="forecast-result" role="status" hidden></p>
+      </section>
+      <section class="panel">
+        <h2>Wetter</h2><dl id="weather"></dl>
+      </section>
+      <section class="panel">
+        <h2>Rennkontrolle</h2><ol id="events"></ol>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

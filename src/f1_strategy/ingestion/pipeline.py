@@ -25,7 +25,7 @@ def race_fallback(store, api, year, race_round, dataset, ttl):
                        partial(jolpica.fetch, api, year, dataset, race_round), ttl)
 
 
-def modern_session(store, api, year, race_round, kind, key, ttl, telemetry, drivers):
+def modern_session(store, api, year, race_round, kind, key, ttl, telemetry, drivers, replay=False):
     prefix = f"openf1/{year}/{race_round}/{kind}"
     for dataset in ("laps", "stints", "pit", "weather", "race_control"):
         path = store.fetch(f"{prefix}/{dataset}", openf1.KEYS[dataset],
@@ -36,17 +36,24 @@ def modern_session(store, api, year, race_round, kind, key, ttl, telemetry, driv
                 store.retire_fallback(f"jolpica/{year}/{race_round}/R/{fallback}")
             else:
                 race_fallback(store, api, year, race_round, fallback, ttl)
-    if not telemetry:
+    if replay:
+        for dataset in ("position", "intervals"):
+            store.fetch(f"{prefix}/{dataset}", openf1.KEYS[dataset],
+                        partial(openf1.measurements, api, dataset, key), ttl)
+    if not telemetry and not replay:
         return
-    if not drivers:
+    if replay or not drivers:
         roster = store.fetch(f"{prefix}/drivers", ["driver_number"],
                              partial(openf1.measurements, api, "drivers", key), ttl)
-        if not roster:
-            return
-        drivers = pd.read_parquet(roster, columns=["driver_number"]).driver_number
-    for driver in drivers:
-        store.fetch(f"{prefix}/car_data/{driver}", openf1.KEYS["car_data"],
-                    partial(openf1.measurements, api, "car_data", key, driver), ttl)
+        if not drivers:
+            if not roster:
+                return
+            drivers = pd.read_parquet(roster, columns=["driver_number"]).driver_number
+    streams = ("location", "car_data") if replay else ("car_data",)
+    for driver in dict.fromkeys(drivers):
+        for dataset in streams:
+            store.fetch(f"{prefix}/{dataset}/{driver}", openf1.KEYS[dataset],
+                        partial(openf1.measurements, api, dataset, key, driver), ttl)
 
 
 def season(store, api, root, year, args, now):
@@ -126,7 +133,7 @@ def open_weekend(store, api, sessions, year, race_round, date, ttl, args, now):
         elif entry.date_end <= now:
             store.clear_gap(gap)
             modern_session(store, api, year, race_round, kind, entry.session_key, ttl,
-                           args.telemetry, args.driver)
+                           args.telemetry, args.driver, replay=getattr(args, "replay", False))
 
 
 def archive_weekend(store, api, root, year, race_round, ttl, args):

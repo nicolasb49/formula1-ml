@@ -114,3 +114,12 @@ Der Trainer schätzt die Pace-Änderung im Trockenstint aus mehreren Stints dess
 ## Rennsimulation
 
 `f1-strategy simulate-race` vergleicht Boxenstoppzeitpunkte und Reifenpläne ab einem bekannten Fahrerzustand. `f1-strategy validate-strategies` prüft die Zeitprognosen an gemeldeten historischen Plänen und exportiert die Fehler je Fahrer und Runde. [CLI-Beispiele, Annahmen und historische Ergebnisse](docs/rennsimulation.md)
+
+## Interaktives Race Replay
+
+```sh
+f1-strategy fetch-replay --season 2026 --round 23
+f1-strategy replay --season 2026 --round 23
+```
+
+Das Replay öffnet eine lokale Schnittstelle für den Browser und liefert einen zeitgebundenen Zustand für Prognosen und Strategievergleiche. [Startanleitung, Datenabdeckung und API](docs/replay.md)
