@@ -22,7 +22,9 @@ def main() -> None:
     train_laps = commands.add_parser("train-laps", help="Rundenzeitmodelle trainieren und zeitlich validieren")
     train_laps.add_argument("--holdout-year", type=int, help="Testjahr, Standard ist das jüngste vorhandene Jahr")
     train_laps.add_argument("--holdout-round", type=int, action="append", help="Test auf ganze ausgewählte GP-Runden begrenzen")
-    for command in (init, sync, report, eda, features, train_laps):
+    train_tyres = commands.add_parser("train-tyres", help="Trockenstints und Reifenalter modellieren")
+    train_tyres.add_argument("--holdout-year", type=int, help="Testjahr, Standard ist das jüngste vorhandene Jahr")
+    for command in (init, sync, report, eda, features, train_laps, train_tyres):
         command.add_argument("--workspace", type=Path, default=os.environ.get("F1_WORKSPACE") or "workspace")
     year = datetime.now(timezone.utc).year
     sync.add_argument("--start-year", type=int, default=2018)
@@ -54,17 +56,21 @@ def main() -> None:
                         if path.is_file():
                             print("  " + ", ".join(f"{key}={count}/{row['rows']}"
                                                   for key, count in field_coverage(path)))
-    elif args.command == "train-laps":
+    elif args.command in {"train-laps", "train-tyres"}:
         from filelock import Timeout
         try:
-            from .models.lap_training import train
-            print(train(root, args.holdout_year, args.holdout_round))
+            if args.command == "train-laps":
+                from .models.lap_training import train
+                print(train(root, args.holdout_year, args.holdout_round))
+            else:
+                from .models.tyre_training import train
+                print(train(root, args.holdout_year))
         except ModuleNotFoundError as exc:
-            if exc.name not in {"sklearn", "joblib", "threadpoolctl"}:
+            if exc.name not in {"sklearn", "joblib", "scipy", "threadpoolctl"}:
                 raise
             parser.exit(1, "Installation: python -m pip install -e '.[ml]'\n")
         except (OSError, RuntimeError, ValueError, Timeout) as exc:
-            parser.exit(1, f"Rundenzeitmodell: {exc}\n")
+            parser.exit(1, f"Modelltraining: {exc}\n")
     elif args.command in {"eda", "features"}:
         from filelock import Timeout
         from .processing.export import export

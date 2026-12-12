@@ -102,3 +102,11 @@ f1-strategy train-laps --holdout-year 2026
 ```
 
 Das Training veröffentlicht versionierte Modell-Snapshots und Backtest-Berichte im lokalen Arbeitsbereich. `LapPredictor` verarbeitet beobachtete und hypothetische Rennzustände für Simulation und ein späteres Replay. [Modellvergleich, Prognosevertrag und Aufrufbeispiel](docs/rundenzeitmodell.md)
+
+## Reifenalter und Pace
+
+```sh
+f1-strategy train-tyres --holdout-year 2026
+```
+
+Der Trainer schätzt die Pace-Änderung im Trockenstint aus mehreren Stints desselben Fahrers und prüft sie auf vollständigen späteren Rennen. `TyreWearPredictor` lässt sich für Szenarien mit `LapPredictor` kombinieren. [Methodik, Backtest und Python-Aufruf](docs/reifenverschleiss.md)
