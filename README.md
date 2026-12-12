@@ -93,3 +93,12 @@ f1-strategy features
 ```
 
 Beide Befehle arbeiten offline mit den vorhandenen Partitionen. Die EDA exportiert CSV-Tabellen und Grafiken. Der Feature-Export trennt die am Rundenbeginn verfügbaren Eingaben von retrospektiven Zielwerten und speichert sie als Parquet je Rennwochenende. [EDA-Ergebnisse](docs/eda.md) · [Feature-Vertrag und Prognosezeitpunkt](docs/features.md)
+
+## Rundenzeitmodell
+
+```sh
+python -m pip install -e '.[ml]'
+f1-strategy train-laps --holdout-year 2026
+```
+
+Das Training veröffentlicht versionierte Modell-Snapshots und Backtest-Berichte im lokalen Arbeitsbereich. `LapPredictor` verarbeitet beobachtete und hypothetische Rennzustände für Simulation und ein späteres Replay. [Modellvergleich, Prognosevertrag und Aufrufbeispiel](docs/rundenzeitmodell.md)
