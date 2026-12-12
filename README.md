@@ -110,3 +110,7 @@ f1-strategy train-tyres --holdout-year 2026
 ```
 
 Der Trainer schätzt die Pace-Änderung im Trockenstint aus mehreren Stints desselben Fahrers und prüft sie auf vollständigen späteren Rennen. `TyreWearPredictor` lässt sich für Szenarien mit `LapPredictor` kombinieren. [Methodik, Backtest und Python-Aufruf](docs/reifenverschleiss.md)
+
+## Rennsimulation
+
+`f1-strategy simulate-race` vergleicht Boxenstoppzeitpunkte und Reifenpläne ab einem bekannten Fahrerzustand. `f1-strategy validate-strategies` prüft die Zeitprognosen an gemeldeten historischen Plänen und exportiert die Fehler je Fahrer und Runde. [CLI-Beispiele, Annahmen und historische Ergebnisse](docs/rennsimulation.md)

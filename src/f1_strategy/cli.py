@@ -24,7 +24,22 @@ def main() -> None:
     train_laps.add_argument("--holdout-round", type=int, action="append", help="Test auf ganze ausgewählte GP-Runden begrenzen")
     train_tyres = commands.add_parser("train-tyres", help="Trockenstints und Reifenalter modellieren")
     train_tyres.add_argument("--holdout-year", type=int, help="Testjahr, Standard ist das jüngste vorhandene Jahr")
-    for command in (init, sync, report, eda, features, train_laps, train_tyres):
+    simulate = commands.add_parser("simulate-race", help="Trockene Boxen- und Reifenstrategien vergleichen")
+    simulate.add_argument("--round", dest="race_round", type=int, required=True)
+    simulate.add_argument("--driver", required=True)
+    simulate.add_argument("--finish-lap", type=int, required=True)
+    simulate.add_argument("--strategy", action="append", default=[], metavar="NAME=RUNDE:MISCHUNG[:ALTER],…")
+    simulate.add_argument("--one-stop", metavar="VON:BIS:MISCHUNG,MISCHUNG")
+    simulate.add_argument("--neutralization", action="append", default=[], metavar="VON:BIS:SC|VSC:BOXENFAKTOR")
+    simulate.add_argument("--include-laps", action="store_true")
+    validate = commands.add_parser("validate-strategies", help="Gemeldete historische Strategien nachrechnen")
+    validate.add_argument("--event", action="append", required=True, metavar="RUNDE:DISTANZ")
+    for command in (simulate, validate):
+        command.add_argument("--season", type=int, required=True)
+        command.add_argument("--start-lap", type=int, default=6)
+        command.add_argument("--lap-model", type=Path, required=True)
+        command.add_argument("--tyre-model", type=Path, required=True)
+    for command in (init, sync, report, eda, features, train_laps, train_tyres, simulate, validate):
         command.add_argument("--workspace", type=Path, default=os.environ.get("F1_WORKSPACE") or "workspace")
     year = datetime.now(timezone.utc).year
     sync.add_argument("--start-year", type=int, default=2018)
@@ -56,6 +71,17 @@ def main() -> None:
                         if path.is_file():
                             print("  " + ", ".join(f"{key}={count}/{row['rows']}"
                                                   for key, count in field_coverage(path)))
+    elif args.command in {"simulate-race", "validate-strategies"}:
+        from filelock import Timeout
+        try:
+            from .simulation.commands import run_command
+            print(run_command(root, args))
+        except ModuleNotFoundError as exc:
+            if exc.name not in {"sklearn", "joblib", "scipy", "threadpoolctl"}:
+                raise
+            parser.exit(1, "Installation: python -m pip install -e '.[ml]'\n")
+        except (OSError, RuntimeError, ValueError, Timeout) as exc:
+            parser.exit(1, f"Rennsimulation: {exc}\n")
     elif args.command in {"train-laps", "train-tyres"}:
         from filelock import Timeout
         try:
