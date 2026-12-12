@@ -123,3 +123,11 @@ f1-strategy replay --season 2026 --round 23
 ```
 
 Das Replay öffnet eine lokale Schnittstelle für den Browser und liefert einen zeitgebundenen Zustand für Prognosen und Strategievergleiche. [Startanleitung, Datenabdeckung und API](docs/replay.md)
+
+## Webanwendung
+
+```sh
+f1-strategy dashboard
+```
+
+Der lokale F1-Kommandostand vereint Race Overview, Race Replay, Driver Analytics, Tyre Analytics, Race Predictions und Strategy Lab. Er zeigt die tatsächlich verfügbaren Daten und lädt Messreihen über die bestehende Pipeline nach. [Startanleitung und Datenfluss](docs/dashboard.md)

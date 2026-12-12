@@ -29,4 +29,4 @@ f1-strategy = "f1_strategy.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"f1_strategy.frontend" = ["replay/*.html", "replay/*.css", "replay/*.js"]
+"f1_strategy.frontend" = ["replay/*.html", "replay/*.css", "replay/*.js", "dashboard/*.html", "dashboard/*.css", "dashboard/*.js"]

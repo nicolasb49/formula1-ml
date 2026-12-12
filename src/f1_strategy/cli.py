@@ -49,7 +49,11 @@ def main() -> None:
     replay.add_argument("--round", dest="race_round", type=int, required=True)
     replay.add_argument("--port", type=int, default=8765)
     replay.add_argument("--lap-model", type=Path, help="Optionales Rundenzeitmodell für die Vorschau")
-    for command in (init, sync, report, eda, features, train_laps, train_tyres, simulate, validate, fetch_replay, replay):
+    dashboard = commands.add_parser("dashboard", help="F1-Kommandostand im Browser starten")
+    dashboard.add_argument("--port", type=int, default=8800)
+    dashboard.add_argument("--lap-model", type=Path)
+    dashboard.add_argument("--tyre-model", type=Path)
+    for command in (init, sync, report, eda, features, train_laps, train_tyres, simulate, validate, fetch_replay, replay, dashboard):
         command.add_argument("--workspace", type=Path, default=os.environ.get("F1_WORKSPACE") or "workspace")
     year = datetime.now(timezone.utc).year
     sync.add_argument("--start-year", type=int, default=2018)
@@ -81,6 +85,12 @@ def main() -> None:
                         if path.is_file():
                             print("  " + ", ".join(f"{key}={count}/{row['rows']}"
                                                   for key, count in field_coverage(path)))
+    elif args.command == "dashboard":
+        try:
+            from .dashboard.server import serve
+            serve(root, args.port, args.lap_model, args.tyre_model)
+        except (OSError, ValueError) as exc:
+            parser.exit(1, f"F1 Strategy: {exc}\n")
     elif args.command in {"fetch-replay", "replay"}:
         from filelock import Timeout
         try:

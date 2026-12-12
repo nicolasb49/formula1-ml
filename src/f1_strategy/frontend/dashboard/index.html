@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101116">
+  <title>F1 Strategy | Race Control</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#overview" aria-label="F1 Strategy Startseite">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span><strong>F1 STRATEGY</strong><small>RACE CONTROL</small></span>
+    </a>
+    <nav id="navigation" aria-label="Anwendungsbereiche">
+      <a href="#overview" data-page="overview"><span class="nav-icon overview-icon" aria-hidden="true"></span>Race Overview</a>
+      <a href="#replay" data-page="replay"><span class="nav-icon replay-icon" aria-hidden="true"></span>Race Replay</a>
+      <a href="#driver" data-page="driver"><span class="nav-icon driver-icon" aria-hidden="true"></span>Driver Analytics</a>
+      <a href="#tyre" data-page="tyre"><span class="nav-icon tyre-icon" aria-hidden="true"></span>Tyre Analytics</a>
+      <a href="#predict" data-page="predict"><span class="nav-icon predict-icon" aria-hidden="true"></span>Race Predictions</a>
+      <a href="#strategy" data-page="strategy"><span class="nav-icon strategy-icon" aria-hidden="true"></span>Strategy Lab</a>
+    </nav>
+    <div class="workspace"><span class="status-point"></span><span>Lokales Datenarchiv<small id="archive-count"></small></span></div>
+  </aside>
+  <div class="shell">
+    <header class="toolbar">
+      <div class="toolbar-context"><small>ARBEITSBEREICH</small><strong id="active-section">Race Overview</strong></div>
+      <div class="selectors">
+        <label>Saison<select id="season" aria-label="Saison"></select></label>
+        <label>Grand Prix<select id="race" aria-label="Grand Prix"></select></label>
+        <label>Fahrer<select id="driver" aria-label="Fahrer"></select></label>
+      </div>
+    </header>
+    <main id="content" aria-busy="true">
+      <p class="notice" role="status">Lade den lokalen Rennkalender …</p>
+    </main>
+  </div>
+</body>
+</html>
